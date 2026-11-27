@@ -232,6 +232,9 @@ Route::group(['prefix' => 'v1', 'as' => 'api.', 'middleware' => ['auth:sanctum']
     // Ended subscriptions (must stay above my-subscriptions/{id})
     Route::get('my-subscriptions/history', 'Api\V1\Admin\UserSubscriptionApiController@history')->name('my-subscriptions.history');
     Route::get('my-subscriptions/{id}', 'Api\V1\Admin\UserSubscriptionApiController@show')->name('my-subscriptions.show');
+    // Weekly plan: keep (repeat) or customise each upcoming week
+    Route::get('my-subscriptions/{id}/weeks', 'Api\V1\SubscriptionWeekController@index')->name('my-subscriptions.weeks.index');
+    Route::post('my-subscriptions/{id}/weeks/{week}', 'Api\V1\SubscriptionWeekController@update')->name('my-subscriptions.weeks.update');
     Route::get('my-subscriptions/{id}/calendar', 'Api\V1\Admin\UserSubscriptionApiController@calendar')->name('my-subscriptions.calendar');
     // One-time delivery-day change per subscription cycle
     Route::post('my-subscriptions/{id}/update-days', 'Api\V1\Admin\UserSubscriptionApiController@updateDays')->name('my-subscriptions.update-days');

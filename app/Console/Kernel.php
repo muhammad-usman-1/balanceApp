@@ -27,6 +27,9 @@ class Kernel extends ConsoleKernel
         // Queue auto-renewal for plans expiring within 3 days
         // $schedule->command('subscriptions:auto-renew')->dailyAt('00:10');
 
+        // Freeze weekly plans whose edit deadline (start - 2 days) has passed
+        $schedule->command('subscriptions:lock-weeks')->dailyAt('00:05');
+
         // Auto-resume subscriptions whose single-day or multi-day pause has ended
         $schedule->command('subscriptions:auto-resume')->dailyAt('00:01');
     }

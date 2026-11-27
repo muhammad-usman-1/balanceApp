@@ -150,6 +150,12 @@ class UserSubcrption extends Model
         return $this->hasMany(SubscriptionDay::class, 'user_subcrptions_id');
     }
 
+    // Weekly plans (repeat / custom per week) — see SubscriptionWeekService
+    public function weeks()
+    {
+        return $this->hasMany(SubscriptionWeek::class, 'user_subcrption_id');
+    }
+
     /**
      * Total deliveries this plan includes: selected days per week x plan weeks
      * (e.g. 5 days x 4 weeks = 20). Null when it can't be determined (no plan
@@ -168,27 +174,27 @@ class UserSubcrption extends Model
      * How many of this plan's deliveries the given order dates account for.
      * Counts each date once (duplicate order rows for the same day — e.g. after
      * the customer changed days — don't count twice), and only dates from
-     * start_date onward that fall on a currently selected weekday, so the
-     * result matches the delivery calendar.
+     * start_date onward that are delivery days (selected weekday, or the
+     * week's customised days), so the result matches the delivery calendar.
      *
      * @param  iterable<string|\DateTimeInterface>  $orderDates
      */
     public function countUsedDeliveries(iterable $orderDates): int
     {
-        $start    = Carbon::parse($this->getRawOriginal('start_date'))->toDateString();
-        $weekdays = ($this->relationLoaded('subscription_days') ? $this->subscription_days : $this->subscription_days()->get())
-            ->pluck('day')->map(fn ($d) => strtolower($d))->all();
+        $start      = Carbon::parse($this->getRawOriginal('start_date'))->toDateString();
+        $isDelivery = app(\App\Services\SubscriptionWeekService::class)->deliveryDateChecker($this);
 
         return collect($orderDates)
             ->map(fn ($d) => Carbon::parse($d)->toDateString())
             ->unique()
-            ->filter(fn ($d) => $d >= $start && in_array(strtolower(Carbon::parse($d)->format('l')), $weekdays, true))
+            ->filter(fn ($d) => $d >= $start && $isDelivery($d))
             ->count();
     }
 
     /**
      * Day-by-day delivery plan from start_date to end_date, using the same rules
-     * as the delivery orders page: only selected weekdays, paused days skipped,
+     * as the delivery orders page: delivery days only (selected weekdays or the
+     * week's customised days), paused days skipped,
      * capped at totalDeliveries().
      *
      * Returns ['dates' => ['Y-m-d' => ['type' => delivery|paused, 'number' => n,
@@ -201,8 +207,9 @@ class UserSubcrption extends Model
         $end   = Carbon::parse($this->getRawOriginal('end_date'))->startOfDay();
         $today = Carbon::today();
 
-        $weekdays = $this->subscription_days()->pluck('day')->map(fn ($d) => strtolower($d))->all();
-        $total    = $this->totalDeliveries();
+        $weekdays   = $this->subscription_days()->pluck('day')->map(fn ($d) => strtolower($d))->all();
+        $total      = $this->totalDeliveries();
+        $isDelivery = app(\App\Services\SubscriptionWeekService::class)->deliveryDateChecker($this);
 
         $pausedRanges = $this->pause_requests()->where('status', 'approved')->get()
             ->map(fn ($p) => [Carbon::parse($p->pause_start_date)->startOfDay(), Carbon::parse($p->pause_end_date)->startOfDay()]);
@@ -220,7 +227,7 @@ class UserSubcrption extends Model
         $last      = null;
 
         for ($day = $start->copy(); $day->lte($end); $day->addDay()) {
-            if (! in_array(strtolower($day->format('l')), $weekdays, true)) {
+            if (! $isDelivery($day)) {
                 continue;
             }
 

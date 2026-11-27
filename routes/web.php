@@ -60,6 +60,7 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => 'Admin', 'mi
     Route::delete('user-subcrptions/destroy', 'UserSubcrptionController@massDestroy')->name('user-subcrptions.massDestroy');
     Route::post('user-subcrptions/{userSubcrption}/add-meal', 'UserSubcrptionController@addMeal')->name('user-subcrptions.add-meal');
     Route::post('user-subcrptions/{userSubcrption}/add-meals', 'UserSubcrptionController@addMeals')->name('user-subcrptions.add-meals');
+    Route::post('user-subcrptions/{userSubcrption}/weeks/{week}/meals', 'UserSubcrptionController@saveWeekMeals')->whereNumber('week')->name('user-subcrptions.week-meals');
     Route::delete('user-subcrptions/{userSubcrption}/meals/{subscriptionMeal}', 'UserSubcrptionController@removeMeal')->name('user-subcrptions.remove-meal');
     Route::get('user-subcrptions/{userSubcrption}/details', 'UserSubcrptionController@details')->name('user-subcrptions.details');
     Route::post('user-subcrptions/{userSubcrption}/pause', 'UserSubcrptionController@pause')->name('user-subcrptions.pause');

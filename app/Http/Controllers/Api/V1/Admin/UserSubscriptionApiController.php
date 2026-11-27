@@ -172,6 +172,10 @@ class UserSubscriptionApiController extends Controller
         // Only the weekdays actually assigned to this subscription (limited by plan max_days)
         $activeDayNames = $subscription->subscription_days->pluck('day')->unique()->values()->all();
 
+        // Per date: those weekdays, or the week's own days when the customer
+        // customised that week (e.g. moved an off day)
+        $isDeliveryDay = app(\App\Services\SubscriptionWeekService::class)->deliveryDateChecker($subscription);
+
         // Collect paused date ranges (approved pause requests + a currently-active admin pause)
         $pausedRanges = $subscription->pause_requests
             ->where('status', 'approved')
@@ -196,7 +200,7 @@ class UserSubscriptionApiController extends Controller
         while ($cursor->lte($rangeEnd)) {
             $dayName = strtolower($cursor->format('l'));
 
-            if (in_array($dayName, $activeDayNames, true)) {
+            if ($isDeliveryDay($cursor)) {
                 $dateStr  = $cursor->toDateString();
                 $isPaused = $pausedRanges->contains(
                     fn ($range) => $cursor->gte($range[0]) && $cursor->lte($range[1])

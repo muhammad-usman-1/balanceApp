@@ -63,20 +63,44 @@
 }
 .sv-cal-cell small { font-size: .55rem; line-height: 1; margin-top: 1px; opacity: .85; }
 .sv-cal-in        { color: #9ca3af; background: #fafafa; }
+.cal-off          { background: #fee2e2; color: #dc2626; font-weight: 700; }
 .cal-delivered    { background: #dcfce7; color: #15803d; font-weight: 700; }
 .cal-today        { background: #2563eb; color: #fff; font-weight: 700; }
 .cal-upcoming     { background: #dbeafe; color: #1d4ed8; font-weight: 700; }
 .cal-pending      { background: #fef3c7; color: #b45309; font-weight: 700; }
 .cal-not_recorded { background: #f3f4f6; color: #6b7280; font-weight: 700; border: 1px dashed #d1d5db; }
-.cal-paused       { background: #fee2e2; color: #dc2626; font-weight: 700; }
+.cal-paused       { background: #ffedd5; color: #c2410c; font-weight: 700; }
 .lg-delivered { background: #dcfce7; } .lg-today { background: #2563eb; } .lg-upcoming { background: #dbeafe; }
 .lg-pending { background: #fef3c7; } .lg-not_recorded { background: #f3f4f6; border: 1px dashed #d1d5db; }
-.lg-paused { background: #fee2e2; } .lg-off { background: #fafafa; border: 1px solid #eee; }
+.lg-paused { background: #ffedd5; } .lg-off { background: #fee2e2; }
+
+/* ── Weekly plan ── */
+.sv-week-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.sv-week-tab {
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 8px 14px;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px; cursor: pointer;
+    font-size: .74rem; color: #6b7280; position: relative;
+}
+.sv-week-tab b { font-size: .84rem; color: #111827; }
+.sv-week-tab.active { border-color: #3b82f6; box-shadow: 0 0 0 2px #dbeafe; }
+.sv-week-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.sv-week-meta .sv-chip { display: inline-flex; align-items: center; gap: 5px; }
+.sv-week-badge { font-style: normal; font-size: .62rem; font-weight: 700; padding: 2px 7px; border-radius: 20px; }
+.sv-wb-custom { background: #dbeafe; color: #1d4ed8; }
+.sv-wb-moved  { background: #ede9fe; color: #6d28d9; }
+.sv-day-off { border-color: #fecaca; }
+.sv-day-off .sv-day-header { background: #fef2f2; border-bottom-color: #fecaca; }
+
+/* ── Subscription details (one full-width card) ── */
+.sv-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.sv-detail span { display: block; font-size: .74rem; color: #6b7280; margin-bottom: 4px; }
+.sv-detail b { font-size: .95rem; color: #111827; font-weight: 700; }
+.sv-detail small { display: block; font-size: .72rem; color: #6b7280; margin-top: 2px; }
 
 /* ── Section label ── */
 .sv-section-title {
-    font-size: .7rem; font-weight: 700; text-transform: uppercase;
-    letter-spacing: .08em; color: #9ca3af; margin-bottom: 12px;
+    font-size: .8rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .06em; color: #111827; margin-bottom: 12px;
 }
 
 /* ── Info grid ── */
@@ -113,21 +137,61 @@
 .sv-pause-banner-body { font-size: .83rem; color: #92400e; }
 .sv-pause-banner-body strong { display: block; margin-bottom: 4px; }
 
+/* ── Pause a Day modal ── */
+.pd-dialog { max-width: 560px; }
+.pd-modal { border: none; border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.18); overflow: hidden; }
+.pd-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 22px 14px; border-bottom: 1px solid #f3f4f6; }
+.pd-title { font-size: 1.1rem; font-weight: 700; color: #111827; }
+.pd-sub { font-size: .78rem; color: #6b7280; margin-top: 3px; max-width: 420px; }
+.pd-body { padding: 16px 22px; background: #f9fafb; }
+.pd-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+@media(max-width:480px){ .pd-grid { grid-template-columns: repeat(4, 1fr); } }
+.pd-day { margin: 0; cursor: pointer; }
+.pd-day input { position: absolute; opacity: 0; pointer-events: none; }
+.pd-day-box {
+    display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 4px;
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; transition: border-color .12s, background .12s;
+}
+.pd-day:hover .pd-day-box { border-color: #fdba74; }
+.pd-day-name { font-size: .68rem; font-weight: 700; color: #6b7280; text-transform: uppercase; }
+.pd-day-num { font-size: 1.15rem; font-weight: 700; color: #111827; line-height: 1.1; }
+.pd-day-month { font-size: .66rem; color: #9ca3af; }
+.pd-day input:checked + .pd-day-box { border-color: #ea580c; background: #fff7ed; box-shadow: 0 0 0 2px #fed7aa; }
+.pd-day input:checked + .pd-day-box .pd-day-num,
+.pd-day input:checked + .pd-day-box .pd-day-name { color: #c2410c; }
+.pd-empty { font-size: .85rem; color: #111827; padding: 10px 0; }
+.pd-footer { display: flex; align-items: center; gap: 10px; padding: 14px 22px; border-top: 1px solid #f3f4f6; }
+.pd-chosen { margin-right: auto; font-size: .8rem; color: #111827; font-weight: 600; }
+.pd-btn-pause {
+    padding: 9px 20px; border-radius: 9px; border: none; cursor: pointer;
+    font-size: .86rem; font-weight: 600; color: #fff; background: #ea580c;
+}
+.pd-btn-pause:disabled { background: #fdba74; cursor: not-allowed; }
+
 /* ── Upcoming paused days ── */
-.sv-paused-days {
-    display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px;
+.sv-paused-card { margin-bottom: 24px; }
+.sv-paused-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.sv-paused-head b { font-size: .95rem; color: #111827; }
+.sv-paused-head span { font-size: .76rem; color: #6b7280; }
+.sv-paused-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.sv-paused-item {
+    display: flex; align-items: center; gap: 14px;
+    border: 1px solid #fed7aa; background: #fffaf5; border-radius: 12px; padding: 10px 12px;
 }
-.sv-paused-day-pill {
-    display: flex; align-items: center; gap: 10px;
-    background: #fff7ed; border: 1px solid #fed7aa; border-radius: 10px;
-    padding: 8px 10px 8px 14px; font-size: .82rem; color: #9a3412;
+.sv-paused-date {
+    width: 52px; flex-shrink: 0; border-radius: 10px; overflow: hidden; text-align: center;
+    background: #fff; border: 1px solid #fed7aa;
 }
-.sv-paused-day-pill i.fa-ban { color: #ea580c; font-size: .8rem; }
-.sv-paused-day-pill form button {
-    background: #fff; border: 1px solid #fed7aa; color: #c2410c;
-    font-size: .74rem; font-weight: 600; padding: 4px 10px; border-radius: 7px; cursor: pointer;
+.sv-paused-date span { display: block; background: #ea580c; color: #fff; font-size: .62rem; font-weight: 700; letter-spacing: .06em; padding: 2px 0; }
+.sv-paused-date b { display: block; font-size: 1.15rem; color: #111827; padding: 3px 0 4px; }
+.sv-paused-info { flex: 1; min-width: 0; }
+.sv-paused-info b { display: block; font-size: .88rem; color: #111827; }
+.sv-paused-info span { font-size: .76rem; color: #6b7280; }
+.sv-paused-resume {
+    background: #fff; border: 1px solid #16a34a; color: #15803d; font-size: .76rem; font-weight: 600;
+    padding: 6px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap;
 }
-.sv-paused-day-pill form button:hover { background: #ffedd5; }
+.sv-paused-resume:hover { background: #f0fdf4; }
 
 /* ── Action buttons ── */
 .sv-btn {
@@ -330,6 +394,33 @@
 }
 .am-type-opt:has(input:checked) { border-color: #16a34a; background: #f0fdf4; color: #15803d; }
 .am-type-opt input { accent-color: #16a34a; }
+.mm-modal { max-width: 1100px; width: 95vw; display: flex; flex-direction: column; max-height: 92vh; }
+.mm-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 22px 12px; border-bottom: 1px solid #f3f4f6; }
+.mm-title { font-size: 1.1rem; font-weight: 700; color: #111827; }
+.mm-sub { font-size: .78rem; color: #6b7280; margin-top: 3px; }
+.mm-close { border: none; background: #f3f4f6; color: #374151; width: 32px; height: 32px; border-radius: 8px; font-size: 1.2rem; line-height: 1; cursor: pointer; }
+.mm-close:hover { background: #e5e7eb; }
+.mm-tabs { display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 22px; border-bottom: 1px solid #f3f4f6; }
+.mm-tab { border: 1px solid #e5e7eb; background: #fff; border-radius: 10px; padding: 7px 14px; font-size: .82rem; font-weight: 700; color: #111827; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; }
+.mm-tab span { font-size: .7rem; font-weight: 500; color: #6b7280; }
+.mm-tab.active { border-color: #16a34a; background: #f0fdf4; box-shadow: 0 0 0 2px #dcfce7; }
+.mm-body { padding: 18px 22px; overflow-y: auto; flex: 1; background: #f9fafb; }
+.mm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.mm-day { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.mm-day-head { display: flex; align-items: center; gap: 8px; }
+.mm-day-head b { font-size: .9rem; color: #111827; }
+.mm-day-head span { font-size: .76rem; color: #6b7280; }
+.mm-tag { margin-left: auto; font-style: normal; font-size: .66rem; font-weight: 700; padding: 2px 8px; border-radius: 20px; background: #f3f4f6; color: #6b7280; }
+.mm-tag-off { background: #fee2e2; color: #dc2626; }
+.mm-day-off { border-color: #fecaca; background: #fffafa; }
+.mm-day-past { background: #fafafa; }
+.mm-label { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #1d4ed8; margin-top: 2px; }
+.mm-label-snack { color: #b45309; }
+.mm-note { font-size: .8rem; color: #111827; }
+.mm-readonly { font-size: .82rem; color: #374151; display: flex; flex-direction: column; gap: 4px; }
+.mm-readonly small { color: #9ca3af; }
+.mm-footer { align-items: center; }
+.mm-footer-note { margin-right: auto; font-size: .76rem; color: #6b7280; }
 .am-modal-footer {
     padding: 16px 22px; border-top: 1px solid #f3f4f6;
     display: flex; gap: 10px; justify-content: flex-end;
@@ -372,14 +463,6 @@
                 <div class="sv-header-title">{{ $userSubcrption->user->name ?? 'Unknown User' }}</div>
                 <div class="sv-header-sub">{{ $userSubcrption->subcrption_plans->title ?? 'No Plan' }}</div>
             </div>
-            <span class="sv-chip {{ $isActive && !$isPaused ? 'sv-chip-green' : ($isPaused ? 'sv-chip-yellow' : 'sv-chip-gray') }}">
-                <i class="fas fa-circle" style="font-size:.45rem;"></i>
-                {{ $isPaused ? 'Paused' : ucfirst($userSubcrption->status ?? 'inactive') }}
-            </span>
-            <span class="sv-chip {{ $isPaid ? 'sv-chip-blue' : 'sv-chip-orange' }}">
-                <i class="fas {{ $isPaid ? 'fa-check' : 'fa-clock' }}"></i>
-                {{ ucfirst($userSubcrption->payment ?? 'pending') }}
-            </span>
         </div>
         <div class="sv-header-actions">
             @if($isPaused)
@@ -419,105 +502,105 @@
 
     {{-- ── Upcoming paused days (admin-picked, per-day) ── --}}
     @if($upcomingPausedDays->isNotEmpty())
-    <div class="sv-paused-days">
-        @foreach($upcomingPausedDays as $pr)
-            <div class="sv-paused-day-pill">
-                <i class="fas fa-ban"></i>
-                <span>{{ \Carbon\Carbon::parse($pr->pause_start_date)->format('l, d M Y') }} — paused</span>
-                @can('user_subcrption_edit')
-                <form action="{{ route('admin.user-subcrptions.resume-pause-day', [$userSubcrption->id, $pr->id]) }}" method="POST">
-                    @csrf
-                    <button type="submit">Resume</button>
-                </form>
-                @endcan
-            </div>
-        @endforeach
+    <div class="sv-card sv-paused-card">
+        <div class="sv-paused-head">
+            <b>Paused Days</b>
+            <span>{{ $upcomingPausedDays->count() }} {{ \Illuminate\Support\Str::plural('day', $upcomingPausedDays->count()) }} · no delivery on these days, the plan's end date moves later</span>
+        </div>
+        <div class="sv-paused-list">
+            @foreach($upcomingPausedDays as $pr)
+                @php $pd = \Carbon\Carbon::parse($pr->pause_start_date); @endphp
+                <div class="sv-paused-item">
+                    <div class="sv-paused-date">
+                        <span>{{ strtoupper($pd->format('M')) }}</span>
+                        <b>{{ $pd->format('d') }}</b>
+                    </div>
+                    <div class="sv-paused-info">
+                        <b>{{ $pd->format('l') }}</b>
+                        <span>{{ $pd->format('d M Y') }} · {{ $pd->isToday() ? 'today' : ($pd->isTomorrow() ? 'tomorrow' : 'in ' . today()->diffInDays($pd) . ' days') }}</span>
+                    </div>
+                    @can('user_subcrption_edit')
+                    <form action="{{ route('admin.user-subcrptions.resume-pause-day', [$userSubcrption->id, $pr->id]) }}" method="POST">
+                        @csrf
+                        <button type="submit" class="sv-paused-resume">Resume delivery</button>
+                    </form>
+                    @endcan
+                </div>
+            @endforeach
+        </div>
     </div>
     @endif
 
-    {{-- ── Info cards ── --}}
-    <div class="sv-info-grid">
-
-        {{-- Subscription Info --}}
-        <div class="sv-card">
-            <div class="sv-card-title"><i class="fas fa-id-card"></i> Subscription Info</div>
-            <div class="sv-kv">
-                <div class="sv-kv-row">
-                    <span class="sv-kv-key">Plan</span>
-                    <span class="sv-kv-val">{{ $userSubcrption->subcrption_plans->title ?? '—' }}</span>
-                </div>
-
-                <div class="sv-kv-row">
-                    <span class="sv-kv-key">Start Date</span>
-                    <span class="sv-kv-val">{{ $userSubcrption->start_date ?? '—' }}</span>
-                </div>
-                <div class="sv-kv-row">
-                    <span class="sv-kv-key">End Date</span>
-                    <span class="sv-kv-val">{{ $userSubcrption->end_date ?? '—' }}</span>
-                </div>
-                @if($userSubcrption->original_end_date)
-                <div class="sv-kv-row">
-                    <span class="sv-kv-key">Original End</span>
-                    <span class="sv-kv-val">{{ \Carbon\Carbon::parse($userSubcrption->original_end_date)->format('Y-m-d') }}</span>
-                </div>
-                @endif
-                <div class="sv-kv-row">
-                    <span class="sv-kv-key">Price</span>
-                    <span class="sv-kv-val sv-price">{{ number_format($userSubcrption->price ?? 0, 3) }} KWD</span>
-                </div>
-            </div>
+    {{-- ── Subscription details (name, plan, days are in the header / calendar) ── --}}
+    @php
+        $statusKey = $isPaused ? 'paused' : ($userSubcrption->status ?? 'inactive');
+        $statusLabel = [
+            'active'   => 'Active',
+            'paused'   => 'Paused',
+            'queued'   => 'Queued',
+            'inactive' => 'Ended',
+        ][$statusKey] ?? ucfirst($statusKey);
+        $statusDetail = match ($statusKey) {
+            'paused' => $pausedUntil ? 'Resumes ' . $pausedUntil->format('d M Y') : 'Paused by admin',
+            'queued' => 'Starts ' . ($userSubcrption->start_date ?? '—') . ' after the current plan',
+            'active' => 'Deliveries running',
+            default  => 'No more deliveries',
+        };
+        $gateway = $userSubcrption->payment_gateway;
+        $paidVia = [
+            'cash'               => 'Cash on delivery',
+            'hesabe_knet'        => 'KNET',
+            'hesabe_credit_card' => 'Credit card',
+            'hesabe_debit_card'  => 'Debit card',
+            'hesabe'             => 'Card',
+        ][$gateway] ?? ($gateway ? ucwords(str_replace('_', ' ', $gateway)) : null);
+        $paymentDetail = $isPaid
+            ? ($paidVia ? 'Paid via ' . $paidVia : 'Payment received')
+            : ($gateway === 'cash' ? 'To be collected on delivery' : 'Awaiting payment');
+    @endphp
+    <div class="sv-card sv-details">
+        <div class="sv-detail">
+            <span>Status</span>
+            <b style="color:{{ ['active' => '#15803d', 'paused' => '#b45309', 'queued' => '#1d4ed8'][$statusKey] ?? '#6b7280' }};">{{ $statusLabel }}</b>
+            <small>{{ $statusDetail }}</small>
         </div>
-
-        {{-- Customer & Extra Info --}}
-        <div class="sv-card">
-            <div class="sv-card-title"><i class="fas fa-user"></i> Customer & Settings</div>
-            <div class="sv-kv">
-                <div class="sv-kv-row">
-                    <span class="sv-kv-key">Customer</span>
-                    <span class="sv-kv-val">{{ $userSubcrption->user->name ?? '—' }}</span>
-                </div>
-                <div class="sv-kv-row">
-                    <span class="sv-kv-key">Personalized</span>
-                    <span class="sv-kv-val">
-                        @if($userSubcrption->is_personalized)
-                            <span class="sv-chip sv-chip-blue">Yes</span>
-                        @else
-                            <span class="sv-chip sv-chip-gray">No</span>
-                        @endif
-                    </span>
-                </div>
-                @if($userSubcrption->is_personalized)
-                <div class="sv-kv-row">
-                    <span class="sv-kv-key">Protein Target</span>
-                    <span class="sv-kv-val">{{ $userSubcrption->protein ?? '—' }}</span>
-                </div>
-                <div class="sv-kv-row">
-                    <span class="sv-kv-key">Carbs Target</span>
-                    <span class="sv-kv-val">{{ $userSubcrption->carbs ?? '—' }}</span>
-                </div>
-                @endif
-                <div class="sv-kv-row">
-                    <span class="sv-kv-key">Selected Days</span>
-                    <span class="sv-kv-val">
-                        @if($userSubcrption->selected_days)
-                            @php
-                                $days = is_array($userSubcrption->selected_days)
-                                    ? $userSubcrption->selected_days
-                                    : explode(',', $userSubcrption->selected_days);
-                            @endphp
-                            {{ implode(', ', array_map(fn($d) => ucfirst(trim($d)), $days)) }}
-                        @else
-                            —
-                        @endif
-                    </span>
-                </div>
-                <div class="sv-kv-row">
-                    <span class="sv-kv-key">Total Meals Days</span>
-                    <span class="sv-kv-val">{{ $subscriptionDays->count() }}</span>
-                </div>
-            </div>
+        <div class="sv-detail">
+            <span>Payment</span>
+            <b style="color:{{ $isPaid ? '#15803d' : '#c2410c' }};">{{ ucfirst($userSubcrption->payment ?? 'pending') }}</b>
+            <small>{{ $paymentDetail }}</small>
         </div>
-
+        <div class="sv-detail">
+            <span>Start Date</span>
+            <b>{{ $userSubcrption->start_date ?? '—' }}</b>
+        </div>
+        <div class="sv-detail">
+            <span>End Date</span>
+            <b>{{ $userSubcrption->end_date ?? '—' }}</b>
+        </div>
+        @if($userSubcrption->original_end_date)
+        <div class="sv-detail">
+            <span>Original End</span>
+            <b>{{ \Carbon\Carbon::parse($userSubcrption->original_end_date)->format('Y-m-d') }}</b>
+        </div>
+        @endif
+        <div class="sv-detail">
+            <span>Price</span>
+            <b>{{ number_format($userSubcrption->price ?? 0, 3) }} KWD</b>
+        </div>
+        <div class="sv-detail">
+            <span>Personalized</span>
+            <b>{{ $userSubcrption->is_personalized ? 'Yes' : 'No' }}</b>
+        </div>
+        @if($userSubcrption->is_personalized)
+        <div class="sv-detail">
+            <span>Protein Target</span>
+            <b>{{ $userSubcrption->protein ?? '—' }}</b>
+        </div>
+        <div class="sv-detail">
+            <span>Carbs Target</span>
+            <b>{{ $userSubcrption->carbs ?? '—' }}</b>
+        </div>
+        @endif
     </div>
 
     {{-- ── Delivery Calendar ── --}}
@@ -533,7 +616,7 @@
         $calStart = $schedule['start']->copy()->startOfMonth();
         $calEnd   = $schedule['end']->copy()->endOfMonth();
     @endphp
-    <div class="sv-section-title"><i class="fas fa-calendar-check mr-1"></i> Delivery Calendar</div>
+    <div class="sv-section-title">Delivery Calendar</div>
     <div class="sv-card" style="margin-bottom:24px;">
         <div class="sv-cal-summary">
             <div class="sv-cal-stat"><b>{{ $schedule['total'] ?? '—' }}</b><span>Deliveries in plan</span></div>
@@ -554,7 +637,7 @@
             @foreach($calLabels as $k => $label)
                 <span><i class="lg-{{ $k }}"></i>{{ $label }}</span>
             @endforeach
-            <span><i class="lg-off"></i>Off day (not selected)</span>
+            <span><i class="lg-off"></i>Off day</span>
         </div>
 
         @if(empty($schedule['weekdays']))
@@ -582,7 +665,7 @@
                                     $cls = 'cal-' . $info['status'];
                                     $tip = 'Delivery #' . $info['number'] . ' — ' . $calLabels[$info['status']];
                                 } elseif ($inPlan) {
-                                    $cls = 'sv-cal-in'; $tip = 'Off day';
+                                    $cls = 'cal-off'; $tip = 'Off day';
                                 } else {
                                     $cls = ''; $tip = '';
                                 }
@@ -591,6 +674,10 @@
                                 {{ $d->day }}
                                 @if($info && $info['type'] === 'delivery')
                                     <small>#{{ $info['number'] }}</small>
+                                @elseif($cls === 'cal-off')
+                                    <small>Off</small>
+                                @elseif($cls === 'cal-paused')
+                                    <small>Paused</small>
                                 @endif
                             </div>
                         @endfor
@@ -601,99 +688,141 @@
         @endif
     </div>
 
-    {{-- ── Subscription Days & Meals ── --}}
-    <div class="sv-section-title"><i class="fas fa-calendar-alt mr-1"></i> Subscription Days &amp; Meals</div>
+    {{-- ── Weekly Plan (as the customer set it in the app) ── --}}
+    @if($weeklyPlan->isNotEmpty())
+    @php
+        $templateDays = $subscriptionDays->pluck('day')->map(fn ($d) => strtolower($d))->all();
+        $activeWeek   = optional($weeklyPlan->first(fn ($wp) => $wp['week']->end_date->gte(today())) ?? $weeklyPlan->last())['week']->week_number;
+    @endphp
+    <div class="sv-section-title">Weekly Plan <span style="text-transform:none;letter-spacing:0;">— moved days &amp; meal changes made by the customer</span></div>
 
-    @if($subscriptionDays->count() > 0)
-        <div class="sv-days-grid">
-            @foreach($subscriptionDays as $day)
-                @php
-                    $dayMeals  = $day->subscription_meals->where('type', 'is meal');
-                    $daySnacks = $day->subscription_meals->where('type', 'is snack');
-                    $total     = $day->subscription_meals->count();
-                @endphp
-                <div class="sv-day-card">
-                    <div class="sv-day-header">
-                        <div class="sv-day-dot"></div>
-                        <span class="sv-day-name">{{ ucfirst($day->day) }}</span>
-                        <span class="sv-day-count">
-                            @if($mealLimit || $snackLimit)
-                                {{ $dayMeals->count() }}/{{ $mealLimit ?? '∞' }} meals
-                                &nbsp;·&nbsp;
-                                {{ $daySnacks->count() }}/{{ $snackLimit ?? '∞' }} snacks
-                            @else
-                                {{ $total }} item{{ $total != 1 ? 's' : '' }}
+    <div class="sv-week-tabs">
+        @foreach($weeklyPlan as $wp)
+            @php $w = $wp['week']; @endphp
+            <button type="button" class="sv-week-tab {{ $w->week_number === $activeWeek ? 'active' : '' }}" data-week="{{ $w->week_number }}">
+                <b>Week {{ $w->week_number }}</b>
+                <span>{{ $w->start_date->format('d M') }} – {{ $w->end_date->format('d M') }}</span>
+                @if($w->plan_mode === 'custom')
+                    <em class="sv-week-badge sv-wb-custom">Customised</em>
+                @endif
+            </button>
+        @endforeach
+    </div>
+
+    @foreach($weeklyPlan as $wp)
+        @php $w = $wp['week']; @endphp
+        <div class="sv-week-panel" data-week="{{ $w->week_number }}" @if($w->week_number !== $activeWeek) style="display:none;" @endif>
+            <div class="sv-week-meta">
+                @if($w->plan_mode === 'custom')
+                    <span class="sv-chip sv-chip-blue"><i class="fas fa-pen"></i> Customised by customer</span>
+                @elseif($w->week_number === 1)
+                    <span class="sv-chip sv-chip-gray"><i class="fas fa-clipboard-list"></i> Original plan</span>
+                @else
+                    <span class="sv-chip sv-chip-gray"><i class="fas fa-redo"></i> Repeats week {{ $w->week_number - 1 }}</span>
+                @endif
+                @if($w->week_number > 1)
+                    @if($w->is_confirmed)
+                        <span class="sv-chip sv-chip-green"><i class="fas fa-check"></i> Confirmed {{ $w->confirmed_at?->format('d M, h:i A') }}</span>
+                    @else
+                        <span class="sv-chip sv-chip-yellow"><i class="fas fa-hourglass-half"></i> Customer hasn't answered</span>
+                    @endif
+                @endif
+                @if($w->locked_at)
+                    <span class="sv-chip sv-chip-gray"><i class="fas fa-lock"></i> Locked for kitchen</span>
+                @endif
+            </div>
+
+            <div class="sv-days-grid">
+                @foreach($wp['days'] as $d)
+                    @php
+                        $moved     = $d['is_delivery'] && ! in_array($d['day'], $templateDays, true);
+                        $dayMeals  = $d['meals']->where('type', 'is meal');
+                        $daySnacks = $d['meals']->where('type', 'is snack');
+                    @endphp
+                    <div class="sv-day-card {{ $d['is_delivery'] ? '' : 'sv-day-off' }}">
+                        <div class="sv-day-header">
+                            <div class="sv-day-dot" @unless($d['is_delivery']) style="background:#dc2626;" @endunless></div>
+                            <span class="sv-day-name">{{ ucfirst($d['day']) }}</span>
+                            <span style="font-size:.74rem;color:#6b7280;">{{ $d['date']->format('d M') }}</span>
+                            @if($moved)
+                                <span class="sv-week-badge sv-wb-moved" title="Not one of the original delivery days">Moved</span>
                             @endif
-                        </span>
-                    </div>
-                    <div class="sv-day-body">
-                        @forelse($day->subscription_meals as $sm)
-                            <div class="sv-meal-row">
-                                @if($sm->meal && $sm->meal->getFirstMedia('image'))
-                                    <img src="{{ $sm->meal->getFirstMediaUrl('image', 'thumb') }}" alt="" class="sv-meal-thumb">
+                            <span class="sv-day-count">
+                                @if($d['is_delivery'])
+                                    {{ $dayMeals->count() }} meal{{ $dayMeals->count() != 1 ? 's' : '' }} · {{ $daySnacks->count() }} snack{{ $daySnacks->count() != 1 ? 's' : '' }}
                                 @else
-                                    <div class="sv-meal-thumb-placeholder"><i class="fas fa-utensils"></i></div>
+                                    <span style="color:#dc2626;font-weight:700;">Off day</span>
                                 @endif
-                                <div class="sv-meal-info">
-                                    <div class="sv-meal-title">{{ $sm->meal->title ?? 'Unknown Meal' }}</div>
-                                    <div class="sv-meal-macros">
-                                        @if($sm->meal?->calories)
-                                            <span class="sv-macro"><i class="fas fa-fire"></i> {{ $sm->meal->calories }} cal</span>
+                            </span>
+                        </div>
+                        <div class="sv-day-body">
+                            @if(! $d['is_delivery'])
+                                <div style="font-size:.8rem;color:#111827;padding:4px 0;">The customer has no delivery on this day.</div>
+                            @else
+                                @forelse($d['meals'] as $sm)
+                                    <div class="sv-meal-row">
+                                        @if($sm->meal && $sm->meal->getFirstMedia('image'))
+                                            <img src="{{ $sm->meal->getFirstMediaUrl('image', 'thumb') }}" alt="" class="sv-meal-thumb">
+                                        @else
+                                            <div class="sv-meal-thumb-placeholder"><i class="fas fa-utensils"></i></div>
                                         @endif
-                                        @if($sm->meal?->protein_g)
-                                            <span class="sv-macro"><i class="fas fa-dumbbell"></i> {{ $sm->meal->protein_g }}g</span>
-                                        @endif
-                                        @if($sm->meal?->carbs_g)
-                                            <span class="sv-macro"><i class="fas fa-bread-slice"></i> {{ $sm->meal->carbs_g }}g</span>
-                                        @endif
-                                        @if($sm->meal?->fat_g)
-                                            <span class="sv-macro"><i class="fas fa-tint"></i> {{ $sm->meal->fat_g }}g</span>
-                                        @endif
-                                    </div>
-                                    @if($sm->selectedIngredients->isNotEmpty())
-                                        <div class="sv-meal-extras">
-                                            @foreach($sm->selectedIngredients->groupBy('meal_extra_id') as $extraIngredients)
-                                                <span class="sv-extra-chip">
-                                                    <i class="fas fa-plus-circle"></i>
-                                                    <strong>{{ $extraIngredients->first()->mealExtra?->name ?? 'Extra' }}:</strong>
-                                                    {{ $extraIngredients->pluck('name')->implode(', ') }}
-                                                </span>
-                                            @endforeach
+                                        <div class="sv-meal-info">
+                                            <div class="sv-meal-title">{{ $sm->meal->title ?? 'Unknown Meal' }}</div>
+                                            <div class="sv-meal-macros">
+                                                @if($sm->meal?->calories)
+                                                    <span class="sv-macro"><i class="fas fa-fire"></i> {{ $sm->meal->calories }} cal</span>
+                                                @endif
+                                                @if($sm->meal?->protein_g)
+                                                    <span class="sv-macro"><i class="fas fa-dumbbell"></i> {{ $sm->meal->protein_g }}g</span>
+                                                @endif
+                                                @if($sm->meal?->carbs_g)
+                                                    <span class="sv-macro"><i class="fas fa-bread-slice"></i> {{ $sm->meal->carbs_g }}g</span>
+                                                @endif
+                                                @if($sm->meal?->fat_g)
+                                                    <span class="sv-macro"><i class="fas fa-tint"></i> {{ $sm->meal->fat_g }}g</span>
+                                                @endif
+                                            </div>
+                                            @if($sm->selectedIngredients->isNotEmpty())
+                                                <div class="sv-meal-extras">
+                                                    @foreach($sm->selectedIngredients->groupBy('meal_extra_id') as $extraIngredients)
+                                                        <span class="sv-extra-chip">
+                                                            <i class="fas fa-plus-circle"></i>
+                                                            <strong>{{ $extraIngredients->first()->mealExtra?->name ?? 'Extra' }}:</strong>
+                                                            {{ $extraIngredients->pluck('name')->implode(', ') }}
+                                                        </span>
+                                                    @endforeach
+                                                </div>
+                                            @endif
                                         </div>
-                                    @endif
-                                </div>
-                                <span class="sv-meal-type-chip {{ $sm->type === 'is meal' ? 'sv-type-meal' : 'sv-type-snack' }}">
-                                    {{ $sm->type === 'is meal' ? 'Meal' : 'Snack' }}
-                                </span>
-                                @can('user_subcrption_edit')
-                                <form action="{{ route('admin.user-subcrptions.remove-meal', [$userSubcrption->id, $sm->id]) }}"
-                                      method="POST" class="rm-meal-form" style="flex-shrink:0;">
-                                    @csrf @method('DELETE')
-                                    <button type="button" class="rm-meal-btn swal-rm-meal"
-                                        title="Remove meal"
-                                        data-name="{{ $sm->meal->title ?? 'this meal' }}">
-                                        <i class="fas fa-times"></i>
-                                    </button>
-                                </form>
-                                @endcan
-                            </div>
-                        @empty
-                            <div class="sv-empty">
-                                <i class="fas fa-utensils"></i>
-                                No meals assigned
-                            </div>
-                        @endforelse
+                                        <span class="sv-meal-type-chip {{ $sm->type === 'is meal' ? 'sv-type-meal' : 'sv-type-snack' }}">
+                                            {{ $sm->type === 'is meal' ? 'Meal' : 'Snack' }}
+                                        </span>
+                                    </div>
+                                @empty
+                                    <div class="sv-empty">
+                                        <i class="fas fa-utensils"></i>
+                                        No meals assigned
+                                    </div>
+                                @endforelse
+                            @endif
+                        </div>
                     </div>
-                </div>
-            @endforeach
-        </div>
-    @else
-        <div class="sv-card">
-            <div class="sv-empty" style="padding:40px;">
-                <i class="fas fa-calendar-times" style="font-size:2rem;color:#d1d5db;display:block;margin-bottom:12px;"></i>
-                No subscription days found for this subscription.
+                @endforeach
             </div>
         </div>
+    @endforeach
+
+    <script>
+        document.querySelectorAll('.sv-week-tab').forEach(function (tab) {
+            tab.addEventListener('click', function () {
+                var week = tab.getAttribute('data-week');
+                document.querySelectorAll('.sv-week-tab').forEach(function (t) { t.classList.toggle('active', t === tab); });
+                document.querySelectorAll('.sv-week-panel').forEach(function (p) {
+                    p.style.display = p.getAttribute('data-week') === week ? '' : 'none';
+                });
+            });
+        });
+    </script>
     @endif
 
 </div>
@@ -702,43 +831,56 @@
 @can('user_subcrption_edit')
 @if($isActive)
 <div class="modal fade" id="pauseModal" tabindex="-1" role="dialog">
-    <div class="modal-dialog modal-dialog-centered" role="document">
-        <div class="modal-content" style="border-radius:14px; border:none; box-shadow:0 20px 60px rgba(0,0,0,.15);">
-            <div class="modal-header" style="border-bottom:1px solid #f3f4f6; padding:18px 22px;">
-                <h5 class="modal-title" style="font-weight:700; color:#111827;">
-                    <i class="fas fa-pause-circle mr-2" style="color:#b45309;"></i> Pause a Day
-                </h5>
-                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+    <div class="modal-dialog modal-dialog-centered pd-dialog" role="document">
+        <div class="modal-content pd-modal">
+            <div class="pd-header">
+                <div>
+                    <div class="pd-title">Pause a Day</div>
+                    <div class="pd-sub">Upcoming delivery days of this plan. Pick one — there's no delivery that day and the plan's end date moves one delivery later.</div>
+                </div>
+                <button type="button" class="mm-close" data-dismiss="modal" aria-label="Close">&times;</button>
             </div>
-            <form action="{{ route('admin.user-subcrptions.pause', $userSubcrption->id) }}" method="POST">
+            <form action="{{ route('admin.user-subcrptions.pause', $userSubcrption->id) }}" method="POST" id="pdForm">
                 @csrf
-                <div class="modal-body" style="padding:20px 22px;">
+                <div class="pd-body">
                     @if(count($availableDaysToPause))
-                        <div class="form-group mb-0">
-                            <label style="font-size:.82rem; font-weight:600; color:#374151;">Select a day</label>
-                            <select class="form-control" name="pause_date" required>
-                                <option value="">— Choose a delivery day —</option>
-                                @foreach($availableDaysToPause as $d)
-                                    <option value="{{ $d['date'] }}">{{ $d['label'] }}</option>
-                                @endforeach
-                            </select>
+                        <div class="pd-grid">
+                            @foreach($availableDaysToPause as $d)
+                                @php $dt = \Carbon\Carbon::parse($d['date']); @endphp
+                                <label class="pd-day">
+                                    <input type="radio" name="pause_date" value="{{ $d['date'] }}" required>
+                                    <span class="pd-day-box">
+                                        <span class="pd-day-name">{{ $dt->format('D') }}</span>
+                                        <span class="pd-day-num">{{ $dt->format('d') }}</span>
+                                        <span class="pd-day-month">{{ $dt->format('M') }}</span>
+                                    </span>
+                                </label>
+                            @endforeach
                         </div>
                     @else
-                        <p style="font-size:.83rem;color:#6b7280;margin:0;">
-                            No upcoming delivery days available to pause.
-                        </p>
+                        <div class="pd-empty">No upcoming delivery days available to pause.</div>
                     @endif
                 </div>
-                <div class="modal-footer" style="border-top:1px solid #f3f4f6; padding:14px 22px;">
-                    <button type="button" class="sv-btn sv-btn-back" data-dismiss="modal">Cancel</button>
+                <div class="pd-footer">
+                    <span class="pd-chosen" id="pdChosen">No day selected</span>
+                    <button type="button" class="am-btn-cancel" data-dismiss="modal">Cancel</button>
                     @if(count($availableDaysToPause))
-                        <button type="submit" class="sv-btn sv-btn-pause"><i class="fas fa-pause"></i> Pause</button>
+                        <button type="submit" class="pd-btn-pause" id="pdSubmit" disabled>Pause day</button>
                     @endif
                 </div>
             </form>
         </div>
     </div>
 </div>
+<script>
+    document.querySelectorAll('#pdForm input[name="pause_date"]').forEach(function (radio) {
+        radio.addEventListener('change', function () {
+            var d = new Date(radio.value + 'T00:00:00');
+            document.getElementById('pdChosen').textContent = 'Selected: ' + d.toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' });
+            document.getElementById('pdSubmit').disabled = false;
+        });
+    });
+</script>
 @endif
 @endcan
 
@@ -786,83 +928,105 @@
 </div>
 @endif
 
-{{-- ── Add Meal Modal ── --}}
+{{-- ── Manage Meals Modal (week by week) ── --}}
+@php
+    $mealSlots  = $mealLimit  ?: 1;
+    $snackSlots = $snackLimit ?: 0;
+    $incParts = [];
+    if ($mealLimit)  { $incParts[] = $mealLimit  . ' meal'  . ($mealLimit  > 1 ? 's' : ''); }
+    if ($snackLimit) { $incParts[] = $snackLimit . ' snack' . ($snackLimit > 1 ? 's' : ''); }
+    $includesText = count($incParts) ? implode(' + ', $incParts) . ' per delivery day' : 'meals and snacks';
+    $mmActiveWeek = optional($weeklyPlan->first(fn ($wp) => $wp['week']->end_date->gte(today())) ?? $weeklyPlan->last())['week']?->week_number;
+@endphp
 <div class="am-modal-backdrop" id="addMealBackdrop">
-    <div class="am-modal" style="max-width:560px;">
-        <div class="am-modal-header">
-            <div class="am-modal-header-icon"><i class="fas fa-utensils"></i></div>
+    <div class="am-modal mm-modal">
+        <div class="mm-header">
             <div>
-                <div class="am-modal-title">Manage Meals, All Days</div>
-                <div class="am-modal-sub">{{ $userSubcrption->user->name ?? 'Customer' }}</div>
+                <div class="mm-title">Manage Meals</div>
+                <div class="mm-sub">{{ $includesText }} · past days and off days can't be changed</div>
             </div>
+            <button type="button" class="mm-close" id="amCloseBtn" aria-label="Close">&times;</button>
         </div>
-        @php
-            // Slot count per day comes from the plan; fall back to one each when unset.
-            $mealSlots  = $mealLimit  ?: 1;
-            $snackSlots = $snackLimit ?: 1;
 
-            // Plain-language summary of what the plan includes.
-            $incParts = [];
-            if ($mealLimit)  { $incParts[] = $mealLimit  . ' meal'  . ($mealLimit  > 1 ? 's' : ''); }
-            if ($snackLimit) { $incParts[] = $snackLimit . ' snack' . ($snackLimit > 1 ? 's' : ''); }
-            $includesText = count($incParts) ? implode(' and ', $incParts) . ' per day' : 'meals and snacks';
-        @endphp
-        <form method="POST" action="{{ route('admin.user-subcrptions.add-meals', $userSubcrption->id) }}">
-            @csrf
-            <div class="am-modal-body" style="max-height:72vh;overflow-y:auto;">
-                {{-- Plan summary (plain text, no pill buttons) --}}
-                <div class="am-plan-note">
-                    <i class="fas fa-info-circle"></i>
-                    <span>This subscription includes only <strong>{{ $includesText }}</strong>.</span>
-                </div>
+        <div class="mm-tabs">
+            @foreach($weeklyPlan as $wp)
+                @php $w = $wp['week']; @endphp
+                <button type="button" class="mm-tab {{ $w->week_number === $mmActiveWeek ? 'active' : '' }}" data-week="{{ $w->week_number }}">
+                    Week {{ $w->week_number }}
+                    <span>{{ $w->start_date->format('d M') }} – {{ $w->end_date->format('d M') }}</span>
+                </button>
+            @endforeach
+        </div>
 
-                {{-- One block per day, pre-filled with what's already assigned --}}
-                @foreach($formDays as $day)
-                    @php
-                        $dayMealIds  = $existingByDay[$day]['is meal']  ?? [];
-                        $daySnackIds = $existingByDay[$day]['is snack'] ?? [];
-                        $dMealSlots  = max($mealSlots,  count($dayMealIds));
-                        $dSnackSlots = max($snackSlots, count($daySnackIds));
-                    @endphp
-                    <div class="am-day-block">
-                        <div class="am-day-title"><span class="am-day-dot"></span>{{ ucfirst($day) }}</div>
-                        <input type="hidden" name="form_days[]" value="{{ $day }}">
+        <div class="mm-body">
+            @foreach($weeklyPlan as $wp)
+                @php $w = $wp['week']; @endphp
+                <form method="POST" action="{{ route('admin.user-subcrptions.week-meals', [$userSubcrption->id, $w->week_number]) }}"
+                      class="mm-week" data-week="{{ $w->week_number }}" @if($w->week_number !== $mmActiveWeek) style="display:none;" @endif>
+                    @csrf
+                    <div class="mm-grid">
+                        @foreach($wp['days'] as $d)
+                            @php
+                                $dateKey   = $d['date']->toDateString();
+                                $isPast    = $d['date']->lt(today());
+                                $dayMeals  = $d['meals']->where('type', 'is meal')->pluck('meal_id')->values()->all();
+                                $daySnacks = $d['meals']->where('type', 'is snack')->pluck('meal_id')->values()->all();
+                            @endphp
+                            <div class="mm-day {{ ! $d['is_delivery'] ? 'mm-day-off' : ($isPast ? 'mm-day-past' : '') }}">
+                                <div class="mm-day-head">
+                                    <b>{{ ucfirst($d['day']) }}</b>
+                                    <span>{{ $d['date']->format('d M') }}</span>
+                                    @if(! $d['is_delivery'])
+                                        <em class="mm-tag mm-tag-off">Off day</em>
+                                    @elseif($isPast)
+                                        <em class="mm-tag">Delivered</em>
+                                    @endif
+                                </div>
 
-                        <div class="am-slot-heading"><i class="fas fa-utensils"></i> Main Meals</div>
-                        @for($i = 0; $i < $dMealSlots; $i++)
-                        <div class="am-group">
-                            <select name="meals[{{ $day }}][]" class="am-select select2-meal">
-                                <option value="">— Meal {{ $i + 1 }} (optional) —</option>
-                                @foreach($mainMeals as $id => $title)
-                                    <option value="{{ $id }}" {{ (isset($dayMealIds[$i]) && $dayMealIds[$i] == $id) ? 'selected' : '' }}>{{ $title }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        @endfor
-
-                        <div class="am-slot-heading" style="color:#b45309;margin-top:4px;"><i class="fas fa-apple-alt"></i> Snacks</div>
-                        @for($i = 0; $i < $dSnackSlots; $i++)
-                        <div class="am-group">
-                            <select name="snacks[{{ $day }}][]" class="am-select select2-meal">
-                                <option value="">— Snack {{ $i + 1 }} (optional) —</option>
-                                @foreach($snackMeals as $id => $title)
-                                    <option value="{{ $id }}" {{ (isset($daySnackIds[$i]) && $daySnackIds[$i] == $id) ? 'selected' : '' }}>{{ $title }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        @endfor
+                                @if(! $d['is_delivery'])
+                                    <div class="mm-note">No delivery on this day.</div>
+                                @elseif($isPast)
+                                    <div class="mm-readonly">
+                                        @forelse($d['meals'] as $sm)
+                                            <div>{{ $sm->meal->title ?? 'Unknown' }} <small>{{ $sm->type === 'is snack' ? 'Snack' : 'Meal' }}</small></div>
+                                        @empty
+                                            <div class="mm-note">No meals.</div>
+                                        @endforelse
+                                    </div>
+                                @else
+                                    <div class="mm-label">Meals</div>
+                                    @for($i = 0; $i < max($mealSlots, count($dayMeals)); $i++)
+                                        <select name="meals[{{ $dateKey }}][]" class="am-select select2-meal">
+                                            <option value="">— Meal {{ $i + 1 }} —</option>
+                                            @foreach($mainMeals as $id => $title)
+                                                <option value="{{ $id }}" {{ ($dayMeals[$i] ?? null) == $id ? 'selected' : '' }}>{{ $title }}</option>
+                                            @endforeach
+                                        </select>
+                                    @endfor
+                                    @if(max($snackSlots, count($daySnacks)) > 0)
+                                        <div class="mm-label mm-label-snack">Snacks</div>
+                                        @for($i = 0; $i < max($snackSlots, count($daySnacks)); $i++)
+                                            <select name="snacks[{{ $dateKey }}][]" class="am-select select2-meal">
+                                                <option value="">— Snack {{ $i + 1 }} —</option>
+                                                @foreach($snackMeals as $id => $title)
+                                                    <option value="{{ $id }}" {{ ($daySnacks[$i] ?? null) == $id ? 'selected' : '' }}>{{ $title }}</option>
+                                                @endforeach
+                                            </select>
+                                        @endfor
+                                    @endif
+                                @endif
+                            </div>
+                        @endforeach
                     </div>
-                @endforeach
+                </form>
+            @endforeach
+        </div>
 
-                <p style="font-size:.75rem;color:#9ca3af;margin:0;">
-                    <i class="fas fa-info-circle"></i> Slots already assigned are pre-selected. Saving replaces each day with exactly what's shown here, clear a slot to remove that meal.
-                </p>
-            </div>
-            <div class="am-modal-footer">
-                <button type="button" class="am-btn-cancel" id="amCancelBtn"><i class="fas fa-times"></i> Cancel</button>
-                <button type="submit" class="am-btn-submit"><i class="fas fa-save"></i> Save Meals</button>
-            </div>
-        </form>
+        <div class="am-modal-footer mm-footer">
+            <span class="mm-footer-note">Weeks after this one that repeat will follow these changes.</span>
+            <button type="button" class="am-btn-cancel" id="amCancelBtn">Cancel</button>
+            <button type="button" class="am-btn-submit" id="mmSaveBtn">Save Week <span id="mmSaveWeek">{{ $mmActiveWeek }}</span></button>
+        </div>
     </div>
 </div>
 
@@ -895,8 +1059,33 @@ document.getElementById('addMealBtn').addEventListener('click', function () {
     backdrop.classList.add('open');
 });
 
+// Opened from the list's "Manage meals" action
+if (new URLSearchParams(window.location.search).get('manage') === 'meals') {
+    backdrop.classList.add('open');
+}
+
 document.getElementById('amCancelBtn').addEventListener('click', function () {
     backdrop.classList.remove('open');
+});
+document.getElementById('amCloseBtn').addEventListener('click', function () {
+    backdrop.classList.remove('open');
+});
+
+// Week tabs inside Manage Meals
+document.querySelectorAll('.mm-tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+        var week = tab.getAttribute('data-week');
+        document.querySelectorAll('.mm-tab').forEach(function (t) { t.classList.toggle('active', t === tab); });
+        document.querySelectorAll('.mm-week').forEach(function (f) {
+            f.style.display = f.getAttribute('data-week') === week ? '' : 'none';
+        });
+        document.getElementById('mmSaveWeek').textContent = week;
+    });
+});
+document.getElementById('mmSaveBtn').addEventListener('click', function () {
+    var week = document.getElementById('mmSaveWeek').textContent.trim();
+    var form = document.querySelector('.mm-week[data-week="' + week + '"]');
+    if (form) form.submit();
 });
 
 backdrop.addEventListener('click', function (e) {

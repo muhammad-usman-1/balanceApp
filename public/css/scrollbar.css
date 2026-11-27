@@ -1,0 +1,31 @@
+/* ── Scrollbars: thin, dark (mung) green, everywhere (pages, popups, dropdowns, sidebar) ── */
+
+/* Firefox */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: #4d7c0f transparent;
+}
+
+/* Chrome, Edge, Safari */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: #4d7c0f;
+    border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #3f6212;
+}
+::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+}
+::-webkit-scrollbar-corner {
+    background: transparent;
+}

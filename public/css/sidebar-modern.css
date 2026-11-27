@@ -136,9 +136,9 @@
     overflow-x: hidden;
     padding: 6px 0 28px;
 }
-.app-sb__body::-webkit-scrollbar { width: 3px; }
+.app-sb__body::-webkit-scrollbar { width: 4px; }
 .app-sb__body::-webkit-scrollbar-track { background: transparent; }
-.app-sb__body::-webkit-scrollbar-thumb { background: white; border-radius: 3px; }
+.app-sb__body::-webkit-scrollbar-thumb { background: #4d7c0f; border-radius: 10px; }
 .app-sb__body nav { padding: 0 10px; }
 
 /* ── Section labels ── */

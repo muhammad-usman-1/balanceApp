@@ -32,6 +32,23 @@ class UserSubcrptionController extends Controller
         $statusFilter = $request->get('status_filter', 'active');
         $today        = now()->toDateString();
 
+        // Counts for the summary cards / filter tabs (same branch + search scope as the list)
+        $scoped = fn () => UserSubcrption::query()
+            ->when($branchId, fn($q) => $q->where('branch_id', $branchId))
+            ->when($search, function ($q) use ($search) {
+                $q->whereHas('user', function ($q2) use ($search) {
+                    $q2->where('name', 'like', '%'.$search.'%')
+                       ->orWhere('mobile', 'like', '%'.$search.'%');
+                });
+            });
+        $counts = [
+            'active'  => $scoped()->where('status', 'active')->where(fn ($q) => $q->whereNull('end_date')->orWhereDate('end_date', '>=', $today))->count(),
+            'queued'  => $scoped()->where('status', 'queued')->count(),
+            'ended'   => $scoped()->where(fn ($q) => $q->where('status', 'inactive')->orWhere(fn ($q2) => $q2->where('status', 'active')->whereDate('end_date', '<', $today)))->count(),
+            'all'     => $scoped()->count(),
+            'pending' => $scoped()->whereIn('status', ['active', 'queued'])->where('payment', '!=', 'paid')->count(),
+        ];
+
         $userSubcrptions = UserSubcrption::with(['user', 'subcrption_plans', 'area', 'address'])
             ->when($branchId, fn($q) => $q->where('branch_id', $branchId))
             ->when($search, function ($q) use ($search) {
@@ -40,6 +57,7 @@ class UserSubcrptionController extends Controller
                        ->orWhere('mobile', 'like', '%'.$search.'%');
                 });
             })
+            ->when($statusFilter === 'pending', fn ($q) => $q->whereIn('status', ['active', 'queued'])->where('payment', '!=', 'paid'))
             // A subscription is only truly "active" if it's marked active AND its end
             // date hasn't passed yet — this covers the (rare) lag before the daily
             // subscriptions:expire job flips a stale record's status to "inactive".
@@ -63,7 +81,7 @@ class UserSubcrptionController extends Controller
             ->paginate(25)
             ->withQueryString();
 
-        return view('admin.userSubcrptions.index', compact('userSubcrptions', 'search', 'statusFilter'));
+        return view('admin.userSubcrptions.index', compact('userSubcrptions', 'search', 'statusFilter', 'counts'));
     }
 
     public function create()
@@ -157,10 +175,18 @@ class UserSubcrptionController extends Controller
         // Day-by-day delivery calendar (same rules as the delivery orders page)
         $schedule = $userSubcrption->deliverySchedule();
 
+        // Week-by-week plan as the customer set it in the app (moved off days, changed meals)
+        $weekService = app(\App\Services\SubscriptionWeekService::class);
+        $weekService->syncWeeks($userSubcrption);
+        $weeklyPlan = $weekService->weeks($userSubcrption)->map(fn ($week) => [
+            'week' => $week,
+            'days' => $weekService->weekDays($userSubcrption, $week),
+        ]);
+
         return view('admin.userSubcrptions.show', compact(
             'userSubcrption', 'subscriptionDays', 'allMeals', 'mainMeals', 'snackMeals',
             'mealLimit', 'snackLimit', 'formDays', 'existingByDay',
-            'availableDaysToPause', 'upcomingPausedDays', 'schedule'
+            'availableDaysToPause', 'upcomingPausedDays', 'schedule', 'weeklyPlan'
         ));
     }
 
@@ -332,13 +358,15 @@ class UserSubcrptionController extends Controller
 
         $pausedDates = $upcomingPausedDays->pluck('pause_start_date')->map(fn ($d) => Carbon::parse($d)->toDateString())->all();
 
+        // Delivery days follow the weekly plan (a customer may have moved an off day)
+        $isDeliveryDay = app(\App\Services\SubscriptionWeekService::class)->deliveryDateChecker($userSubcrption);
+
         $availableDaysToPause = [];
         if (! empty($selectedDays) && $planEnd->gte($rangeStart)) {
             $cursor = $rangeStart->copy();
             $iterations = 0;
             while ($cursor->lte($planEnd) && $iterations < 180) {
-                $dayName = strtolower($cursor->format('l'));
-                if (in_array($dayName, $selectedDays, true) && ! in_array($cursor->toDateString(), $pausedDates, true)) {
+                if ($isDeliveryDay($cursor) && ! in_array($cursor->toDateString(), $pausedDates, true)) {
                     $availableDaysToPause[] = [
                         'date'  => $cursor->toDateString(),
                         'label' => $cursor->format('l, d M Y'),
@@ -489,6 +517,97 @@ class UserSubcrptionController extends Controller
         ]);
 
         return redirect()->back()->with('success', 'Meal added to ' . ucfirst($request->day) . ' successfully.');
+    }
+
+    /**
+     * Manage Meals (admin): save the meals & snacks of ONE week of the plan.
+     *
+     * meals[Y-m-d][] / snacks[Y-m-d][] for that week's delivery days. Off days
+     * and past days keep what they had. The customer's chosen extras are kept
+     * when the same meal stays on the same day. Later weeks that "repeat"
+     * follow this week, exactly like a change the customer makes in the app.
+     */
+    public function saveWeekMeals(Request $request, UserSubcrption $userSubcrption, int $week)
+    {
+        abort_if(Gate::denies('user_subcrption_edit'), Response::HTTP_FORBIDDEN, '403 Forbidden');
+
+        $request->validate([
+            'meals'      => ['nullable', 'array'],
+            'meals.*'    => ['nullable', 'array'],
+            'meals.*.*'  => ['nullable', 'exists:meals,id'],
+            'snacks'     => ['nullable', 'array'],
+            'snacks.*'   => ['nullable', 'array'],
+            'snacks.*.*' => ['nullable', 'exists:meals,id'],
+        ]);
+
+        $weeks = app(\App\Services\SubscriptionWeekService::class);
+        $weeks->syncWeeks($userSubcrption);
+        $weekRow = $weeks->weeks($userSubcrption)->firstWhere('week_number', $week);
+        abort_if(! $weekRow, Response::HTTP_NOT_FOUND, 'Week not found.');
+
+        $plan  = $userSubcrption->subcrption_plans;
+        $today = Carbon::today();
+        $rows  = [];
+
+        foreach ($weeks->weekDays($userSubcrption, $weekRow) as $d) {
+            $date    = $d['date']->toDateString();
+            $current = $d['meals']->map(fn ($m) => [
+                'meal_id'              => (int) $m->meal_id,
+                'type'                 => $m->type,
+                'extra_ingredient_ids' => $weeks->extraIdsOf($m),
+            ])->values();
+
+            if (! $d['is_delivery'] || $d['date']->lt($today)) {
+                // Off day, or already delivered: unchanged
+                $rows[] = ['date' => $date, 'day' => $d['day'], 'is_delivery' => $d['is_delivery'], 'meals' => $current->all()];
+                continue;
+            }
+
+            $pick = fn ($key, $limit) => array_slice(
+                array_values(array_filter((array) $request->input("$key.$date", []), fn ($v) => $v !== null && $v !== '')),
+                0,
+                $limit !== null ? (int) $limit : null
+            );
+
+            $meals = [];
+            foreach (['is meal' => $pick('meals', $plan?->meal_count), 'is snack' => $pick('snacks', $plan?->snack_count)] as $type => $ids) {
+                foreach ($ids as $mealId) {
+                    // Keep the customer's extras when this meal was already on this day
+                    $keepIdx = $current->search(fn ($c) => $c['meal_id'] === (int) $mealId && $c['type'] === $type);
+                    $extras  = $keepIdx !== false ? $current[$keepIdx]['extra_ingredient_ids'] : [];
+                    if ($keepIdx !== false) {
+                        $current->forget($keepIdx);
+                    }
+                    $meals[] = ['meal_id' => (int) $mealId, 'type' => $type, 'extra_ingredient_ids' => $extras];
+                }
+            }
+
+            $rows[] = ['date' => $date, 'day' => $d['day'], 'is_delivery' => true, 'meals' => $meals];
+        }
+
+        // Weekly meal-group limits within this week
+        $catalog = Meal::with('mealGroup')->whereIn('id', collect($rows)->flatMap(fn ($r) => array_column($r['meals'], 'meal_id'))->unique())->get()->keyBy('id');
+        $perGroup = [];
+        foreach ($rows as $r) {
+            foreach ($r['meals'] as $m) {
+                if ($group = $catalog->get($m['meal_id'])?->mealGroup) {
+                    $perGroup[$group->id] = ['group' => $group, 'count' => ($perGroup[$group->id]['count'] ?? 0) + 1];
+                }
+            }
+        }
+        foreach ($perGroup as $g) {
+            if ($g['group']->weekly_limit && $g['count'] > $g['group']->weekly_limit) {
+                return redirect()->back()->with('error', "Week {$week} not saved: \"{$g['group']->name}\" allows a maximum of {$g['group']->weekly_limit} meal(s) per week ({$g['count']} chosen).");
+            }
+        }
+
+        DB::transaction(function () use ($weekRow, $weeks, $rows) {
+            $weekRow->days()->delete();
+            $weeks->writeDays($weekRow, $rows);
+            $weekRow->update(['plan_mode' => 'custom']);
+        });
+
+        return redirect()->back()->with('success', "Week {$week} meals saved.");
     }
 
     /**
