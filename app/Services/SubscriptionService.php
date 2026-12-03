@@ -39,9 +39,10 @@ class SubscriptionService
                 $startDate = Carbon::parse($payload['start_date']);
             }
 
-            // end_date is calculated from the plan's no_of_weeks and is inclusive, so the
-            // plan covers exactly N x 7 days (each selected weekday delivered N times).
-            $endDate   = $startDate->copy()->addWeeks((int) $plan->no_of_weeks)->subDay();
+            // Inclusive end date: weeks plans cover exactly N x 7 days; day plans end
+            // on the Nth delivery day (see SubcrptionPlan::endDateFor()).
+            $planDays = $payload['selected_days'] ?? [];
+            $endDate  = $plan->endDateFor($startDate, is_array($planDays) ? $planDays : explode(',', (string) $planDays));
 
             $isPersonalized = $payload['is_personalized'] ?? false;
             $currency       = $paymentContext['currency'] ?? ($payload['currency'] ?? 'KWD');

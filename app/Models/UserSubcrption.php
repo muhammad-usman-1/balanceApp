@@ -164,7 +164,14 @@ class UserSubcrption extends Model
      */
     public function totalDeliveries(): ?int
     {
-        $weeks = (int) ($this->subcrption_plans->no_of_weeks ?? 0);
+        $plan = $this->subcrption_plans;
+
+        // Day plans (e.g. 1-day trial): exactly that many deliveries
+        if ($plan && $plan->isDayPlan()) {
+            return (int) $plan->no_of_days > 0 ? (int) $plan->no_of_days : null;
+        }
+
+        $weeks = (int) ($plan->no_of_weeks ?? 0);
         $days  = $this->subscription_days_count ?? $this->subscription_days()->count();
 
         return ($weeks > 0 && $days > 0) ? $weeks * $days : null;

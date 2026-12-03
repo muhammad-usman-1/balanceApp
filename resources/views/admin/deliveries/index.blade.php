@@ -6,7 +6,10 @@
     .content-wrapper { background: #f5f6f8 !important; }
 
     /* ── Header ── */
-    .do-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+    .do-head {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+        margin-bottom: 16px; background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 18px 22px;
+    }
     .do-title { font-size: 1.35rem; font-weight: 700; color: #111827; margin: 0; }
     .do-sub { font-size: .84rem; color: #6b7280; margin-top: 3px; }
     .do-sub b { color: #111827; }

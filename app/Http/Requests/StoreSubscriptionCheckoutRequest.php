@@ -221,7 +221,7 @@ class StoreSubscriptionCheckoutRequest extends FormRequest
                         $v->errors()->add('subcrption_plans_id', 'The selected subscription plan is not currently available.');
                     } else {
                         $selectedDays = $this->input('selected_days', []);
-                        if (is_array($selectedDays)) {
+                        if (is_array($selectedDays) && ! $plan->isDayPlan()) {   // day plans have no per-week limits
                             $dayCount = count(array_unique($selectedDays));
                             if ($plan->min_days && $dayCount < $plan->min_days) {
                                 $v->errors()->add('selected_days', "This plan requires at least {$plan->min_days} day(s) per week.");
@@ -230,8 +230,12 @@ class StoreSubscriptionCheckoutRequest extends FormRequest
                                 $v->errors()->add('selected_days', "This plan allows a maximum of {$plan->max_days} day(s) per week.");
                             }
                         }
-                        if (empty($plan->no_of_weeks) || $plan->no_of_weeks < 1) {
+                        if (! $plan->hasDuration()) {
                             $v->errors()->add('subcrption_plans_id', 'The selected plan has no duration configured. Please contact support.');
+                        }
+                        // Day plans (e.g. a 1-day trial) can be taken only once per customer
+                        if ($plan->isOneTime() && $this->input('user_id') && $plan->alreadyUsedBy((int) $this->input('user_id'))) {
+                            $v->errors()->add('subcrption_plans_id', "You've already used \"{$plan->title}\". This plan can only be taken once.");
                         }
                     }
                 }

@@ -60,10 +60,22 @@ class StoreSubcrptionPlanRequest extends FormRequest
                 'max:7',
                 'gte:min_days',
             ],
+            'duration_type' => [
+                'required',
+                'in:weeks,days',
+            ],
             'no_of_weeks' => [
                 'nullable',
+                'required_if:duration_type,weeks',
                 'integer',
                 'min:1',
+            ],
+            'no_of_days' => [
+                'nullable',
+                'required_if:duration_type,days',
+                'integer',
+                'min:1',
+                'max:60',
             ],
         ];
     }

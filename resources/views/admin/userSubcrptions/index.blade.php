@@ -6,7 +6,10 @@
     .content-wrapper { background: #f5f6f8 !important; }
 
     /* ── Page header ── */
-    .sl-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+    .sl-head {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+        margin-bottom: 16px; background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 18px 22px;
+    }
     .sl-title { font-size: 1.35rem; font-weight: 700; color: #111827; margin: 0; }
     .sl-sub { font-size: .82rem; color: #6b7280; margin-top: 2px; }
 
@@ -158,7 +161,7 @@
                         <span class="sl-pill sl-p-violet">{{ $plan->title ?? '—' }}</span>
                         @if($plan)
                             <span class="sl-muted">
-                                {{ $plan->no_of_weeks }} {{ \Illuminate\Support\Str::plural('week', (int) $plan->no_of_weeks) }}
+                                {{ $plan->durationLabel() }}
                                 · {{ number_format($sub->price ?? 0, 3) }} {{ $sub->currency ?? 'KWD' }}
                             </span>
                         @endif

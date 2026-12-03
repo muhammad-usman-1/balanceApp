@@ -35,11 +35,16 @@ class AutoRenewSubscriptions extends Command
         $renewed = 0;
 
         foreach ($expiringSoon as $subscription) {
+            // One-time (day) plans, e.g. a 1-day trial, are never renewed
+            if ($subscription->subcrption_plans?->isOneTime()) {
+                continue;
+            }
+
             try {
                 DB::transaction(function () use ($subscription) {
                     $plan     = $subscription->subcrption_plans;
                     $newStart = Carbon::parse($subscription->getRawOriginal('end_date'))->addDay();
-                    $newEnd   = $newStart->copy()->addWeeks((int) $plan->no_of_weeks)->subDay(); // inclusive end
+                    $newEnd   = $plan->endDateFor($newStart, explode(',', (string) $subscription->selected_days)); // inclusive end
 
                     $renewal = new UserSubcrption();
                     $renewal->user_id                      = $subscription->user_id;

@@ -51,10 +51,13 @@
                     </tr>
                     <tr>
                         <th>
-                            No of Weeks
+                            Duration
                         </th>
                         <td>
-                            {{ $subcrptionPlan->no_of_weeks }}
+                            {{ $subcrptionPlan->durationLabel() }}
+                            @if($subcrptionPlan->isOneTime())
+                                — one time per customer
+                            @endif
                         </td>
                     </tr>
                     <tr>
