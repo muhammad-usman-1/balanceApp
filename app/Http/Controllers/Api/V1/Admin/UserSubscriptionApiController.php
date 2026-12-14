@@ -177,17 +177,8 @@ class UserSubscriptionApiController extends Controller
         $isDeliveryDay = app(\App\Services\SubscriptionWeekService::class)->deliveryDateChecker($subscription);
 
         // Collect paused date ranges (approved pause requests + a currently-active admin pause)
-        $pausedRanges = $subscription->pause_requests
-            ->where('status', 'approved')
-            ->map(fn ($p) => [Carbon::parse($p->pause_start_date), Carbon::parse($p->pause_end_date)])
-            ->values();
-
-        if ($subscription->is_paused && $subscription->paused_at && $subscription->paused_until) {
-            $pausedRanges->push([
-                Carbon::parse($subscription->paused_at)->startOfDay(),
-                Carbon::parse($subscription->paused_until)->startOfDay(),
-            ]);
-        }
+        // (same rules as the admin calendar and the end-date calculation)
+        $pausedRanges = $subscription->pausedRanges();
 
         $deliveryOrders = DeliveryOrder::where('user_subcrption_id', $subscription->id)
             ->whereBetween('delivery_date', [$rangeStart->toDateString(), $rangeEnd->toDateString()])

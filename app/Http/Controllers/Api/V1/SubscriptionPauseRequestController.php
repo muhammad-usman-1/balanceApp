@@ -210,23 +210,15 @@ class SubscriptionPauseRequestController extends Controller
 
         $pauseStart = Carbon::parse($pauseRequest->pause_start_date);
 
-        // Revert the end_date extension only if the pause day hasn't arrived yet.
-        // If the day already passed the delivery was already skipped — keep the extension.
-        if ($pauseStart->isFuture()) {
-            DB::table('user_subcrptions')->where('id', $subscription->id)->update([
-                'end_date'          => Carbon::parse($subscription->getRawOriginal('end_date'))
-                                            ->subDays($pauseRequest->pause_days)
-                                            ->format('Y-m-d'),
-                'total_paused_days' => max(0, $subscription->total_paused_days - $pauseRequest->pause_days),
-                'updated_at'        => now(),
-            ]);
-        }
-
         $pauseRequest->update([
             'status'      => 'resumed',
             'admin_notes' => 'Resumed by user on ' . now()->format('Y-m-d H:i'),
             'reviewed_at' => now(),
         ]);
+
+        // Future pause: its days go back on the schedule. Already started: the
+        // days before today stay skipped and are still added at the end.
+        $subscription->syncEndDate();
 
         $subscription->refresh();
 

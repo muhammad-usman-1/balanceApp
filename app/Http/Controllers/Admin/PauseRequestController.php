@@ -51,22 +51,15 @@ class PauseRequestController extends Controller
             return redirect()->back()->with('error', 'Subscription is no longer active.');
         }
 
-        $newEndDate = Carbon::parse($subscription->getRawOriginal('end_date'))
-            ->addDays($pauseRequest->pause_days)
-            ->format('Y-m-d');
-
-        DB::table('user_subcrptions')->where('id', $subscription->id)->update([
-            'total_paused_days' => $subscription->total_paused_days + $pauseRequest->pause_days,
-            'end_date'          => $newEndDate,
-            'updated_at'        => now(),
-        ]);
-
         $pauseRequest->update([
             'status'      => 'approved',
             'admin_notes' => $request->admin_notes,
             'reviewed_by' => auth()->id(),
             'reviewed_at' => now(),
         ]);
+
+        // Each paused delivery day moves to the next delivery day (off days skipped)
+        $subscription->syncEndDate();
 
         return redirect()->back()->with('success', 'Pause request approved. Delivery will be skipped on the requested day(s).');
     }

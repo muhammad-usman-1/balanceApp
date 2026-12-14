@@ -281,20 +281,15 @@ class UserSubcrptionController extends Controller
                 'reviewed_at'        => now(),
             ]);
 
-            $newEndDate = Carbon::parse($userSubcrption->getRawOriginal('end_date'))
-                ->addDay()
-                ->format('Y-m-d');
-
-            DB::table('user_subcrptions')->where('id', $userSubcrption->id)->update([
-                'total_paused_days' => $userSubcrption->total_paused_days + 1,
-                'end_date'          => $newEndDate,
-                'updated_at'        => now(),
-            ]);
+            // The skipped delivery moves to the next delivery day (off days skipped)
+            $userSubcrption->syncEndDate();
         });
+
+        $newEnd = Carbon::parse($userSubcrption->getRawOriginal('end_date'))->format('D, d M Y');
 
         return redirect()->back()->with(
             'success',
-            "{$date->format('l, d M Y')} paused — delivery skipped that day and the plan end date pushed out by 1 day."
+            "{$date->format('l, d M Y')} paused — delivery skipped that day. Plan now ends on {$newEnd}."
         );
     }
 
@@ -312,25 +307,32 @@ class UserSubcrptionController extends Controller
         }
 
         DB::transaction(function () use ($userSubcrption, $pauseRequest) {
-            $newEndDate = Carbon::parse($userSubcrption->getRawOriginal('end_date'))
-                ->subDays($pauseRequest->pause_days)
-                ->format('Y-m-d');
-
-            DB::table('user_subcrptions')->where('id', $userSubcrption->id)->update([
-                'total_paused_days' => max(0, $userSubcrption->total_paused_days - $pauseRequest->pause_days),
-                'end_date'          => $newEndDate,
-                'updated_at'        => now(),
-            ]);
-
             $pauseRequest->update([
                 'status'      => 'resumed',
                 'admin_notes' => 'Resumed by admin on ' . now()->format('Y-m-d H:i'),
                 'reviewed_by' => auth()->id(),
                 'reviewed_at' => now(),
             ]);
+
+            $userSubcrption->syncEndDate();
         });
 
         return redirect()->back()->with('success', 'Pause removed — that day is back on the delivery schedule.');
+    }
+
+    /** Recalculate the end date so every paused delivery is moved to a real delivery day. */
+    public function syncEndDate(UserSubcrption $userSubcrption)
+    {
+        abort_if(Gate::denies('user_subcrption_edit'), Response::HTTP_FORBIDDEN, '403 Forbidden');
+
+        $old = Carbon::parse($userSubcrption->getRawOriginal('end_date'))->format('D, d M Y');
+        $new = $userSubcrption->syncEndDate();
+
+        if (! $new) {
+            return redirect()->back()->with('error', 'Could not calculate the end date for this plan.');
+        }
+
+        return redirect()->back()->with('success', "End date updated: {$old} → " . Carbon::parse($new)->format('D, d M Y') . '.');
     }
 
     /**

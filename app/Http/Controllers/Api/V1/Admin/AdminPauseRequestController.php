@@ -94,17 +94,6 @@ class AdminPauseRequestController extends Controller
             ], Response::HTTP_BAD_REQUEST);
         }
 
-        // Extend the subscription end_date to compensate for the missed delivery day(s)
-        $newEndDate = Carbon::parse($subscription->getRawOriginal('end_date'))
-            ->addDays($pauseRequest->pause_days)
-            ->format('Y-m-d');
-
-        DB::table('user_subcrptions')->where('id', $subscription->id)->update([
-            'total_paused_days' => $subscription->total_paused_days + $pauseRequest->pause_days,
-            'end_date'          => $newEndDate,
-            'updated_at'        => now(),
-        ]);
-
         $pauseRequest->update([
             'status'      => 'approved',
             'admin_notes' => $request->admin_notes,
@@ -112,7 +101,10 @@ class AdminPauseRequestController extends Controller
             'reviewed_at' => now(),
         ]);
 
+        // Extend end_date so each paused delivery day moves to the next delivery day
+        $subscription->syncEndDate();
         $subscription->refresh();
+        $newEndDate = $subscription->getRawOriginal('end_date');
 
         return response()->json([
             'success' => true,

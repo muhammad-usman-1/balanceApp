@@ -66,6 +66,7 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => 'Admin', 'mi
     Route::post('user-subcrptions/{userSubcrption}/pause', 'UserSubcrptionController@pause')->name('user-subcrptions.pause');
     Route::post('user-subcrptions/{userSubcrption}/resume', 'UserSubcrptionController@resume')->name('user-subcrptions.resume');
     Route::post('user-subcrptions/{userSubcrption}/pause-requests/{pauseRequest}/resume', 'UserSubcrptionController@resumePauseDay')->name('user-subcrptions.resume-pause-day');
+    Route::post('user-subcrptions/{userSubcrption}/sync-end-date', 'UserSubcrptionController@syncEndDate')->name('user-subcrptions.sync-end-date');
     Route::post('user-subcrptions/{userSubcrption}/mark-paid', 'UserSubcrptionController@markPaid')->name('user-subcrptions.mark-paid');
     Route::resource('user-subcrptions', 'UserSubcrptionController');
 

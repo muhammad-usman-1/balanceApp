@@ -218,11 +218,7 @@ class UserSubcrption extends Model
         $total      = $this->totalDeliveries();
         $isDelivery = app(\App\Services\SubscriptionWeekService::class)->deliveryDateChecker($this);
 
-        $pausedRanges = $this->pause_requests()->where('status', 'approved')->get()
-            ->map(fn ($p) => [Carbon::parse($p->pause_start_date)->startOfDay(), Carbon::parse($p->pause_end_date)->startOfDay()]);
-        if ($this->is_paused && $this->paused_at && $this->paused_until) {
-            $pausedRanges->push([Carbon::parse($this->paused_at)->startOfDay(), Carbon::parse($this->paused_until)->startOfDay()]);
-        }
+        $pausedRanges = $this->pausedRanges();
 
         $orders = DeliveryOrder::where('user_subcrption_id', $this->id)
             ->get(['delivery_date', 'status'])
@@ -267,6 +263,9 @@ class UserSubcrption extends Model
             $last = $key;
         }
 
+        $original  = $this->projectedEnd(false);
+        $projected = $this->projectedEnd();
+
         return [
             'dates'         => $dates,
             'total'         => $total,
@@ -276,7 +275,123 @@ class UserSubcrption extends Model
             'start'         => $start,
             'end'           => $end,
             'weekdays'      => $weekdays,
+            // Plan dates summary
+            'original_end'  => $original ? $original['end'] : null,        // end date with no pauses
+            'expected_end'  => $projected ? $projected['end'] : null,      // where it should end with pauses
+            'paused_days'   => $projected ? $projected['paused'] : collect($dates)->where('type', 'paused')->count(),
+            'off_days'      => array_values(array_diff(\App\Services\SubscriptionWeekService::WEEKDAYS, $weekdays)),
         ];
+    }
+
+    /**
+     * Paused date ranges: approved pause requests + an active whole-plan pause.
+     *
+     * @return \Illuminate\Support\Collection<int, array{0: Carbon, 1: Carbon}>
+     */
+    public function pausedRanges(): \Illuminate\Support\Collection
+    {
+        $ranges = $this->pause_requests()->whereIn('status', ['approved', 'resumed'])->get()
+            ->map(function ($p) {
+                $start = Carbon::parse($p->pause_start_date)->startOfDay();
+                $end   = Carbon::parse($p->pause_end_date)->startOfDay();
+
+                // Resumed early: only the days before the resume were skipped
+                if ($p->status === 'resumed') {
+                    $resumed = $p->reviewed_at ? Carbon::parse($p->reviewed_at)->startOfDay()->subDay() : $start->copy()->subDay();
+                    $end     = $end->min($resumed);
+                }
+
+                return [$start, $end];
+            })
+            ->filter(fn ($r) => $r[0]->lte($r[1]));
+
+        if ($this->is_paused && $this->paused_at && $this->paused_until) {
+            $ranges->push([Carbon::parse($this->paused_at)->startOfDay(), Carbon::parse($this->paused_until)->startOfDay()]);
+        }
+
+        return $ranges->values();
+    }
+
+    /**
+     * Where the plan's deliveries land, counted from start_date on delivery
+     * days only (off days skipped), optionally skipping paused days.
+     *
+     * Returns ['end' => date of the last delivery, 'paused' => paused delivery
+     * days skipped on the way], or null when the plan size is unknown.
+     *
+     * @return array{end: Carbon, paused: int}|null
+     */
+    public function projectedEnd(bool $withPauses = true): ?array
+    {
+        $total = $this->totalDeliveries();
+        if (! $total || ! $this->getRawOriginal('start_date')) {
+            return null;
+        }
+
+        $isDelivery = app(\App\Services\SubscriptionWeekService::class)->deliveryDateChecker($this);
+        $ranges     = $withPauses ? $this->pausedRanges() : collect();
+
+        $day    = Carbon::parse($this->getRawOriginal('start_date'))->startOfDay();
+        $count  = 0;
+        $paused = 0;
+
+        for ($guard = 0; $guard < 730; $guard++, $day->addDay()) {
+            if (! $isDelivery($day)) {
+                continue;                                   // off day
+            }
+            if ($ranges->contains(fn ($r) => $day->between($r[0], $r[1]))) {
+                $paused++;                                  // paused delivery day
+                continue;
+            }
+            if (++$count === $total) {
+                return ['end' => $day->copy(), 'paused' => $paused];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Recalculate end_date so the customer gets every delivery the plan
+     * includes: each paused delivery day moves to the next real delivery day
+     * (off days are never counted). Also keeps original_end_date and
+     * total_paused_days in sync and moves a queued reorder that would now
+     * overlap. Safe to call any time; returns the new end date (Y-m-d) or null.
+     */
+    public function syncEndDate(): ?string
+    {
+        $this->unsetRelation('subscription_days');
+        $result = $this->projectedEnd();
+        if (! $result) {
+            return null;
+        }
+
+        $original = $this->projectedEnd(false);
+        $newEnd   = $result['end']->toDateString();
+
+        $update = [
+            'end_date'          => $newEnd,
+            'total_paused_days' => $result['paused'],
+            'updated_at'        => now(),
+        ];
+        if ($original) {
+            $update['original_end_date'] = $original['end']->toDateString();
+        }
+
+        DB::table('user_subcrptions')->where('id', $this->id)->update($update);
+
+        $this->setRawAttributes(array_merge($this->getAttributes(), $update), true);
+
+        // A reorder queued after this plan must start after its last delivery
+        $queued = UserSubcrption::where('queued_after_subscription_id', $this->id)->where('status', 'queued')->first();
+        if ($queued && Carbon::parse($queued->getRawOriginal('start_date'))->toDateString() <= $newEnd) {
+            $newStart = Carbon::parse($newEnd)->addDay()->toDateString();
+            DB::table('user_subcrptions')->where('id', $queued->id)->update(['start_date' => $newStart, 'updated_at' => now()]);
+            $queued->refresh();
+            $queued->syncEndDate();
+        }
+
+        return $newEnd;
     }
 
     public function pause_logs()
@@ -341,6 +456,7 @@ class UserSubcrption extends Model
         $this->total_paused_days += $days;
         $this->end_date = $newEndDate->format('Y-m-d');
         $this->save();
+        $this->syncEndDate();   // count delivery days, not calendar days
 
         // Log the pause action
         SubscriptionPauseLog::create([
@@ -443,6 +559,7 @@ class UserSubcrption extends Model
         $this->is_paused   = false;
         $this->paused_at   = null;
         $this->paused_until = null;
+        $this->syncOriginal();
 
         // Mark the matching approved pause request as "resumed"
         // so the app can distinguish an active pause from a completed one.
@@ -455,6 +572,8 @@ class UserSubcrption extends Model
                 'reviewed_at' => $resumedAt,
                 'updated_at'  => $resumedAt,
             ]);
+
+        $this->syncEndDate();   // recount deliveries without the resumed pause
 
         // Log the resume action
         SubscriptionPauseLog::create([
@@ -525,6 +644,7 @@ class UserSubcrption extends Model
         $this->total_paused_days += $days;
         $this->attributes['end_date'] = $newEndDate->format('Y-m-d');
         $this->save();
+        $newEndDate = Carbon::parse($this->syncEndDate() ?? $newEndDate);   // delivery days, not calendar days
 
         SubscriptionPauseLog::create([
             'user_subcrption_id' => $this->id,

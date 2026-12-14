@@ -51,6 +51,13 @@
 .sv-cal-stat { background: #f9fafb; border: 1px solid #f0f0f0; border-radius: 10px; padding: 10px 16px; }
 .sv-cal-stat b { display: block; font-size: 1.05rem; color: #111827; }
 .sv-cal-stat span { font-size: .72rem; color: #6b7280; }
+.sv-plan-dates { display: grid; grid-template-columns: repeat(5, 1fr); border: 1px solid #e5e7eb; border-radius: 10px; margin-bottom: 12px; overflow: hidden; }
+.sv-plan-dates > div { padding: 10px 14px; border-right: 1px solid #f0f0f0; background: #fff; }
+.sv-plan-dates > div:last-child { border-right: 0; }
+.sv-plan-dates span { display: block; font-size: .68rem; color: #6b7280; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 2px; }
+.sv-plan-dates b { font-size: .86rem; color: #111827; }
+@media(max-width:900px){ .sv-plan-dates { grid-template-columns: repeat(2, 1fr); } .sv-plan-dates > div { border-bottom: 1px solid #f0f0f0; } }
+.sv-plan-note { font-size: .8rem; color: #111827; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 8px 14px; margin-bottom: 14px; }
 .sv-cal-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: .74rem; color: #6b7280; margin-bottom: 14px; }
 .sv-cal-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 .sv-cal-months { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; }
@@ -625,11 +632,32 @@
             <div class="sv-cal-stat"><b>{{ $schedule['last_delivery'] ? \Carbon\Carbon::parse($schedule['last_delivery'])->format('D, d M Y') : '—' }}</b><span>Last delivery</span></div>
         </div>
 
+        {{-- Plan dates: original vs. extended by pauses --}}
+        <div class="sv-plan-dates">
+            <div><span>Start date</span><b>{{ $schedule['start']->format('D, d M Y') }}</b></div>
+            <div><span>Original end date</span><b>{{ $schedule['original_end'] ? $schedule['original_end']->format('D, d M Y') : '—' }}</b></div>
+            <div><span>Paused delivery days</span><b>{{ $schedule['paused_days'] }} {{ \Illuminate\Support\Str::plural('day', $schedule['paused_days']) }}</b></div>
+            <div><span>{{ $schedule['paused_days'] ? 'Extended end date' : 'End date' }}</span><b>{{ $schedule['end']->format('D, d M Y') }}</b></div>
+            <div><span>Off days (no delivery)</span><b>{{ $schedule['off_days'] ? collect($schedule['off_days'])->map(fn ($d) => ucfirst(substr($d, 0, 3)))->implode(', ') : 'None' }}</b></div>
+        </div>
+        @if($schedule['paused_days'])
+            <div class="sv-plan-note">
+                {{ $schedule['paused_days'] }} paused delivery {{ \Illuminate\Support\Str::plural('day', $schedule['paused_days']) }} moved to the end of the plan
+                — off days are skipped, so the customer still gets all {{ $schedule['total'] }} deliveries.
+            </div>
+        @endif
+
         @if($schedule['total'] !== null && $schedule['planned'] < $schedule['total'])
             <div class="sv-alert" style="background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:.82rem;">
                 <i class="fas fa-exclamation-triangle mr-1"></i>
                 Only {{ $schedule['planned'] }} of {{ $schedule['total'] }} deliveries fit before the end date
-                ({{ $schedule['end']->format('d M Y') }}) — check the end date or paused days.
+                ({{ $schedule['end']->format('d M Y') }})@if($schedule['expected_end'] && ! $schedule['expected_end']->isSameDay($schedule['end'])) — it should end on
+                <b>{{ $schedule['expected_end']->format('D, d M Y') }}</b>.
+                <form method="POST" action="{{ route('admin.user-subcrptions.sync-end-date', $userSubcrption->id) }}" style="display:inline;">
+                    @csrf
+                    <button type="submit" style="border:0;background:#c2410c;color:#fff;border-radius:6px;padding:3px 10px;font-size:.78rem;font-weight:600;margin-left:6px;">Fix end date</button>
+                </form>
+                @else — check the end date or paused days.@endif
             </div>
         @endif
 
