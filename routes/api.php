@@ -235,6 +235,7 @@ Route::group(['prefix' => 'v1', 'as' => 'api.', 'middleware' => ['auth:sanctum']
     // Weekly plan: keep (repeat) or customise each upcoming week
     Route::get('my-subscriptions/{id}/weeks', 'Api\V1\SubscriptionWeekController@index')->name('my-subscriptions.weeks.index');
     Route::post('my-subscriptions/{id}/weeks/{week}', 'Api\V1\SubscriptionWeekController@update')->name('my-subscriptions.weeks.update');
+    Route::post('my-subscriptions/{id}/weeks/{week}/meal', 'Api\V1\SubscriptionWeekController@meal')->whereNumber('week')->name('my-subscriptions.weeks.meal');
     Route::get('my-subscriptions/{id}/calendar', 'Api\V1\Admin\UserSubscriptionApiController@calendar')->name('my-subscriptions.calendar');
     // One-time delivery-day change per subscription cycle
     Route::post('my-subscriptions/{id}/update-days', 'Api\V1\Admin\UserSubscriptionApiController@updateDays')->name('my-subscriptions.update-days');

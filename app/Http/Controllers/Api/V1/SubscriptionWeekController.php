@@ -121,6 +121,138 @@ class SubscriptionWeekController extends Controller
         ]);
     }
 
+    /**
+     * POST /api/v1/my-subscriptions/{id}/weeks/{week}/meal
+     *
+     * Add or change ONE meal/snack on one delivery date of a week.
+     * Body: date (Y-m-d), type ("is meal"|"is snack"), slot_index (0-based,
+     * meals and snacks counted separately), meal_id, extra_ingredient_ids[].
+     * A repeat week first takes its current (previous week's) meals and
+     * becomes custom; the other days keep exactly what they had.
+     */
+    public function meal(int $id, int $week, Request $request): JsonResponse
+    {
+        $sub = $this->findSubscription($id, $request);
+        if (! $sub) {
+            return $this->notFound('Subscription not found.');
+        }
+
+        $this->weeks->syncWeeks($sub);
+
+        /** @var SubscriptionWeek|null $weekRow */
+        $weekRow = $this->weeks->weeks($sub)->firstWhere('week_number', $week);
+        if (! $weekRow) {
+            return $this->notFound('Week not found.');
+        }
+
+        $request->validate([
+            'date'                   => ['required', 'date_format:Y-m-d'],
+            'type'                   => ['required', Rule::in(['is meal', 'is snack'])],
+            'slot_index'             => ['required', 'integer', 'min:0'],
+            'meal_id'                => ['required', 'integer'],
+            'extra_ingredient_ids'   => ['nullable', 'array'],
+            'extra_ingredient_ids.*' => ['integer'],
+        ]);
+
+        $date = $request->date;
+        $type = $request->type;
+        $slot = (int) $request->slot_index;
+
+        $days   = $this->weeks->weekDays($sub, $weekRow);
+        $target = collect($days)->first(fn ($d) => $d['date']->toDateString() === $date);
+
+        if (! $target) {
+            $this->fail('date', 'This date is not part of this week.');
+        }
+        if ($target['frozen']) {
+            $this->fail('date', 'This date can no longer be changed.');
+        }
+        if (! $target['is_delivery']) {
+            $this->fail('date', 'This date is not one of your delivery days.');
+        }
+
+        // Slot must fit the plan's meals / snacks per day
+        $plan  = $sub->subcrption_plans;
+        $limit = $type === 'is snack' ? $plan?->snack_count : $plan?->meal_count;
+        if ($limit !== null && $slot >= (int) $limit) {
+            $label = $type === 'is snack' ? 'snack' : 'meal';
+            $this->fail('slot_index', "Your plan includes {$limit} {$label}(s) per day.");
+        }
+
+        $meal = Meal::with(['mealExtras', 'availableIngredients', 'mealGroup'])->find($request->meal_id);
+        if (! $meal || ! $meal->is_active) {
+            $this->fail('meal_id', 'This meal is no longer available.');
+        }
+        if ($meal->type && $meal->type !== $type) {
+            $label = $type === 'is snack' ? 'snack' : 'meal';
+            $this->fail('meal_id', "\"{$meal->title}\" can't be chosen as a {$label}.");
+        }
+        $extras = array_values(array_unique(array_map('intval', $request->extra_ingredient_ids ?? [])));
+        $this->validateExtras($meal, $extras, 'extra_ingredient_ids');
+
+        // Current content of every day (repeat weeks resolve to the previous week)
+        $payload = array_map(fn ($d) => [
+            'date'        => $d['date']->toDateString(),
+            'day'         => $d['day'],
+            'is_delivery' => $d['is_delivery'],
+            'meals'       => $d['meals']->map(fn ($m) => [
+                'meal_id'              => (int) $m->meal_id,
+                'type'                 => $m->type,
+                'extra_ingredient_ids' => $this->weeks->extraIdsOf($m),
+            ])->values()->all(),
+        ], $days);
+
+        // Replace the slot, or add it when that position is empty
+        foreach ($payload as &$day) {
+            if ($day['date'] !== $date) {
+                continue;
+            }
+
+            $ofType = array_values(array_filter($day['meals'], fn ($m) => $m['type'] === $type));
+            $others = array_values(array_filter($day['meals'], fn ($m) => $m['type'] !== $type));
+            $new    = ['meal_id' => $meal->id, 'type' => $type, 'extra_ingredient_ids' => $extras];
+
+            if (isset($ofType[$slot])) {
+                $ofType[$slot] = $new;
+            } else {
+                $ofType[] = $new;
+            }
+
+            // Keep meals before snacks, like the checkout template
+            $day['meals'] = $type === 'is meal' ? array_merge($ofType, $others) : array_merge($others, $ofType);
+        }
+        unset($day);
+
+        // Meal-group weekly limits across the whole week
+        $all     = collect($payload)->flatMap(fn ($d) => $d['meals']);
+        $catalog = Meal::with('mealGroup')->whereIn('id', $all->pluck('meal_id')->unique())->get()->keyBy('id');
+        foreach ($all->groupBy(fn ($m) => $catalog->get($m['meal_id'])?->meal_group_id)->forget('') as $groupMeals) {
+            $group = $catalog->get($groupMeals->first()['meal_id'])?->mealGroup;
+            if ($group && $group->weekly_limit && $groupMeals->count() > $group->weekly_limit) {
+                $this->fail('meal_id', "\"{$group->name}\" allows a maximum of {$group->weekly_limit} meal(s) per week.");
+            }
+        }
+
+        DB::transaction(function () use ($weekRow, $payload) {
+            $weekRow->days()->delete();
+            $this->weeks->writeDays($weekRow, $payload);
+            $weekRow->update([
+                'plan_mode'    => 'custom',
+                'is_confirmed' => true,
+                'confirmed_at' => now(),
+            ]);
+        });
+
+        $sub->unsetRelation('weeks');
+        $fresh = $this->weeks->weeks($sub)->firstWhere('week_number', $week);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Meal updated',
+            'data'    => $this->weeks->formatWeek($sub, $fresh),
+        ]);
+    }
+
     // ── Validation of a customised week ──────────────────────────────────────
 
     /**
